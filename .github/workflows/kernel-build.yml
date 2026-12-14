@@ -40,17 +40,18 @@ jobs:
           repo init -u https://android.googlesource.com/kernel/manifest -b common-android15-6.6 --depth=1
           repo sync -c -j"$(nproc)" --no-tags --no-clone-bundle
 
-      - name: Sesuaikan ke Sublevel
-        env:
-          SUBLEVEL: ${{ inputs.sublevel }}
+      - name: Sesuaikan ke Commit 6.6.118 (c4127a25dcf3)
         run: |
-          if [[ ! "$SUBLEVEL" =~ ^[0-9]+$ ]]; then
-            echo "Invalid sublevel: expected digits only" >&2
-            exit 1
+          cd ~/ack/common
+          if git fetch --depth=1 https://android.googlesource.com/kernel/common c4127a25dcf3; then
+            git checkout FETCH_HEAD
+          else
+            git fetch --shallow-since="2025-11-01" origin android15-6.6
+            TARGET_COMMIT=$(git log --grep="Linux 6.6.118" --format="%H" -n 1 origin/android15-6.6)
+            git checkout "$TARGET_COMMIT"
           fi
-          git -C "$HOME/ack/common" fetch --depth=1 https://android.googlesource.com/kernel/common "refs/tags/android15-6.6.${SUBLEVEL}"
-          git -C "$HOME/ack/common" checkout FETCH_HEAD
-          echo "KERNEL_SUBLEVEL=$SUBLEVEL" >> "$GITHUB_ENV"
+          head -n 5 Makefile
+
 
       - name: Kompilasi Kernel GKI via Bazel (Kleaf)
         run: |
