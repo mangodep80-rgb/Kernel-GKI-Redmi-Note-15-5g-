@@ -1,12 +1,16 @@
-name: Build GKI 6.6.118 (kunzite)
+name: Build GKI 6.6 (kunzite)
 
 on:
   workflow_dispatch:
     inputs:
       sublevel:
-        description: 'Target Sublevel Kernel (sesuai HP: 118)'
+        description: 'Target kernel sublevel (for example: 118)'
         required: true
         default: '118'
+        type: string
+
+permissions:
+  contents: read
 
 jobs:
   build-gki:
@@ -22,44 +26,52 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y git curl python3 zip unzip rsync bc bison flex libssl-dev libelf-dev
-          mkdir -p ~/.bin
-          curl https://googleapis.com > ~/.bin/repo
-          chmod a+rx ~/.bin/repo
-          echo "$HOME/.bin" >> $GITHUB_PATH
+          mkdir -p "$HOME/.bin"
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o "$HOME/.bin/repo"
+          chmod a+rx "$HOME/.bin/repo"
+          echo "$HOME/.bin" >> "$GITHUB_PATH"
 
       - name: Sinkronisasi Source ACK (android15-6.6)
         run: |
-          mkdir -p ~/ack && cd ~/ack
+          mkdir -p "$HOME/ack"
+          cd "$HOME/ack"
           git config --global user.name "GitHub Builder"
           git config --global user.email "builder@github.com"
-          repo init -u https://googlesource.com -b common-android15-6.6 --depth=1
-          repo sync -c -j$(nproc) --no-tags --no-clone-bundle
+          repo init -u https://android.googlesource.com/kernel/manifest -b common-android15-6.6 --depth=1
+          repo sync -c -j"$(nproc)" --no-tags --no-clone-bundle
 
-      - name: Sesuaikan ke Sublevel 6.6.118
+      - name: Sesuaikan ke Sublevel
+        env:
+          SUBLEVEL: ${{ inputs.sublevel }}
         run: |
-          cd ~/ack/common
-          git fetch --depth=1 https://googlesource.com refs/tags/android15-6.6.${{ github.event.inputs.sublevel }} || true
-          git checkout FETCH_HEAD || echo "Menggunakan HEAD cabang common-android15-6.6"
+          if [[ ! "$SUBLEVEL" =~ ^[0-9]+$ ]]; then
+            echo "Invalid sublevel: expected digits only" >&2
+            exit 1
+          fi
+          git -C "$HOME/ack/common" fetch --depth=1 https://android.googlesource.com/kernel/common "refs/tags/android15-6.6.${SUBLEVEL}"
+          git -C "$HOME/ack/common" checkout FETCH_HEAD
+          echo "KERNEL_SUBLEVEL=$SUBLEVEL" >> "$GITHUB_ENV"
 
       - name: Kompilasi Kernel GKI via Bazel (Kleaf)
         run: |
-          cd ~/ack
-          tools/bazel run --config=fast //common:kernel_aarch64_dist -- --destdir=$HOME/out_gki
+          cd "$HOME/ack"
+          tools/bazel run --config=fast //common:kernel_aarch64_dist -- --destdir="$GITHUB_WORKSPACE/out_gki"
 
       - name: Kemas ke AnyKernel3.zip
         run: |
-          git clone --depth=1 https://github.com ~/AnyKernel3
-          cp ~/out_gki/Image ~/AnyKernel3/Image
-          sed -i 's/do.devicecheck=1/do.devicecheck=0/g' ~/AnyKernel3/anykernel.sh
-          sed -i 's/BLOCK=\/dev\/block\/platform\/omap\/omap_hsmmc.0\/by-name\/boot;/BLOCK=auto;/g' ~/AnyKernel3/anykernel.sh
-          sed -i 's/IS_SLOT_DEVICE=0;/IS_SLOT_DEVICE=auto;/g' ~/AnyKernel3/anykernel.sh
-          cd ~/AnyKernel3
-          zip -r9 ~/GKI-6.6.118-kunzite-AK3.zip * -x .git README.md *placeholder
+          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git "$RUNNER_TEMP/AnyKernel3"
+          cp "$GITHUB_WORKSPACE/out_gki/Image" "$RUNNER_TEMP/AnyKernel3/Image"
+          sed -i 's/do.devicecheck=1/do.devicecheck=0/g' "$RUNNER_TEMP/AnyKernel3/anykernel.sh"
+          sed -i 's#BLOCK=/dev/block/platform/omap/omap_hsmmc.0/by-name/boot;#BLOCK=auto;#g' "$RUNNER_TEMP/AnyKernel3/anykernel.sh"
+          sed -i 's/IS_SLOT_DEVICE=0;/IS_SLOT_DEVICE=auto;/g' "$RUNNER_TEMP/AnyKernel3/anykernel.sh"
+          cd "$RUNNER_TEMP/AnyKernel3"
+          zip -r9 "$GITHUB_WORKSPACE/GKI-6.6.${KERNEL_SUBLEVEL}-kunzite-AK3.zip" . -x '.git/*' 'README.md' '*placeholder*'
 
       - name: Upload Hasil Build (Artifacts)
         uses: actions/upload-artifact@v4
         with:
-          name: GKI-6.6.118-Artifacts
+          name: GKI-6.6.${{ inputs.sublevel }}-Artifacts
           path: |
-            ~/out_gki/Image
-            ~/GKI-6.6.118-kunzite-AK3.zip
+            out_gki/Image
+            GKI-6.6.${{ inputs.sublevel }}-kunzite-AK3.zip
+          if-no-files-found: error
