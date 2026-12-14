@@ -38,20 +38,19 @@ jobs:
           git config --global user.name "GitHub Builder"
           git config --global user.email "builder@github.com"
           repo init -u https://android.googlesource.com/kernel/manifest -b common-android15-6.6 --depth=1
-          repo sync -c -j"$(nproc)" --no-tags --no-clone-bundle
-
-      - name: Sesuaikan ke Commit 6.6.118 (c4127a25dcf3)
+          repo sync -c -j"$(nproc)" --no-tags --no-clone-bundle           
+          
+      - name: Sesuaikan ke Commit 6.6.118
         run: |
           cd ~/ack/common
-          if git fetch --depth=1 https://android.googlesource.com/kernel/common c4127a25dcf3; then
-            git checkout FETCH_HEAD
-          else
-            git fetch --shallow-since="2025-11-01" origin android15-6.6
-            TARGET_COMMIT=$(git log --grep="Linux 6.6.118" --format="%H" -n 1 origin/android15-6.6)
-            git checkout "$TARGET_COMMIT"
+          git fetch --shallow-since="2025-10-01" https://android.googlesource.com/kernel/common android15-6.6
+          TARGET_COMMIT=$(git log --grep="Linux 6.6.118" --format="%H" -n 1 FETCH_HEAD)
+          if [ -z "$TARGET_COMMIT" ]; then
+            echo "Commit 6.6.118 tidak ditemukan, mencoba commit c4127a25dcf3..."
+            TARGET_COMMIT=$(git rev-parse c4127a25dcf3)
           fi
+          git checkout "$TARGET_COMMIT"
           head -n 5 Makefile
-
 
       - name: Kompilasi Kernel GKI via Bazel (Kleaf)
         run: |
