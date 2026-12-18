@@ -17,10 +17,12 @@ jobs:
           git clone https://android.googlesource.com/kernel/common -b android15-6.6
           cd common
           git checkout c4127a25dcf3
-          git checkout -b redmi-note15-6.6.118
+          git checkout --orphan redmi-note15-6.6.118
+          git add -A
+          git commit -m "Import GKI Kernel Redmi Note 15 5g"
 
       - name: Push to GitHub Repository
         working-directory: ./common
         run: |
-          git remote add github https://x-access-token:${{ secrets.GITHUB_TOKEN }}@https://github.com{{ github.repository }}.git
+          git remote add github "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@https://github.com{{ github.repository }}.git"
           git push github redmi-note15-6.6.118
