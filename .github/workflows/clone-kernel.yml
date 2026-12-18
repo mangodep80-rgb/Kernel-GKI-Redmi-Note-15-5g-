@@ -1,0 +1,36 @@
+name: Clone GKI Kernel to GitHub
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  clone-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup GitHub Auth
+        uses: actions/checkout@v4
+
+      - name: Clone and Push GKI Kernel
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@https://github.com"
+          
+          # Simpan konfigurasi URL & token otomatis dari repo Anda
+          REPO_URL=$(git remote get-url origin)
+          AUTH_HEADER=$(git config --get http.https://github.com)
+          
+          # Clone kernel dari Google di folder terpisah
+          cd ..
+          git clone https://android.googlesource.com/kernel/common -b android15-6.6
+          cd common
+          git checkout c4127a25dcf3
+          git checkout --orphan redmi-note15-6.6.118
+          git add -A
+          git commit -m "Import GKI kernel 6.6.118 (c4127a25dcf3)"
+          
+          # Push ke repositori Anda menggunakan autentikasi otomatis
+          git remote add origin "$REPO_URL"
+          git -c http.https://github.com"$AUTH_HEADER" push -u origin redmi-note15-6.6.118
