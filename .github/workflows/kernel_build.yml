@@ -1,0 +1,26 @@
+name: Clone GKI Kernel to GitHub
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  clone-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone Android 15 6.6 Kernel
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@https://github.com"
+          git clone https://googlesource.com -b android15-6.6
+          cd common
+          git checkout c4127a25dcf3
+          git checkout -b redmi-note15-6.6.118
+
+      - name: Push to GitHub Repository
+        working-directory: ./common
+        run: |
+          git remote add github https://x-access-token:${{ secrets.GITHUB_TOKEN }}@https://github.com{{ github.repository }}.git
+          git push github redmi-note15-6.6.118
