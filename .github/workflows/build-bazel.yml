@@ -17,7 +17,7 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions@https://github.com"
           mkdir kernel-workspace && cd kernel-workspace
-          repo init -u https://android.googlesource.com -b common-android15-6.6 --depth=1
+          repo init -u https://android.googlesource.com/kernel/manifest -b common-android15-6.6 --depth=1
           # Sync semua tools Bazel/Clang kecuali common (karena common pakai repo Anda)
           sed -i '/path="common"/d' .repo/manifests/default.xml
           repo sync -c -j$(nproc) --no-tags
