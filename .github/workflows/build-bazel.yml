@@ -1,0 +1,47 @@
+name: Build GKI Kernel with Bazel
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-kernel:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Install Dependencies & Repo Tool
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git curl python3 rsync bc bison flex libssl-dev
+          mkdir -p ~/bin
+          curl https://googleapis.com > ~/bin/repo
+          chmod a+x ~/bin/repo
+          echo "$HOME/bin" >> $GITHUB_PATH
+
+      - name: Sync Kleaf Build Tools & Prebuilts (Tanpa Common)
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions@https://github.com"
+          mkdir kernel-workspace && cd kernel-workspace
+          repo init -u https://android.googlesource.com -b common-android15-6.6 --depth=1
+          # Sync semua tools Bazel/Clang kecuali common (karena common pakai repo Anda)
+          sed -i '/path="common"/d' .repo/manifests/default.xml
+          repo sync -c -j$(nproc) --no-tags
+
+      - name: Checkout Source Kernel Anda ke Folder common
+        uses: actions/checkout@v4
+        with:
+          ref: redmi-note15-6.6.118
+          path: kernel-workspace/common
+
+      - name: Build GKI Kernel (aarch64) dengan Bazel
+        working-directory: kernel-workspace
+        run: |
+          tools/bazel run --config=fast --lto=thin //common:kernel_aarch64_dist -- --destdir=$GITHUB_WORKSPACE/out_dist
+
+      - name: Upload Hasil Build (Image & Modules)
+        uses: actions/upload-artifact@v4
+        with:
+          name: GKI-6.6.118-Kernel-Artifacts
+          path: |
+            out_dist/Image
+            out_dist/Image.gz
+            out_dist/Image.lz4
