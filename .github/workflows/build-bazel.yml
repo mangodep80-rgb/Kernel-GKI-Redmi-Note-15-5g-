@@ -10,11 +10,7 @@ jobs:
       - name: Install Dependencies & Repo Tool
         run: |
           sudo apt-get update
-          sudo apt-get install -y git curl python3 rsync bc bison flex libssl-dev
-          mkdir -p ~/bin
-          curl https://googleapis.com > ~/bin/repo
-          chmod a+x ~/bin/repo
-          echo "$HOME/bin" >> $GITHUB_PATH
+          sudo apt-get install -y git curl sudo apt-get install -y git repo python3 rsync bc bison flex libssl-dev
 
       - name: Sync Kleaf Build Tools & Prebuilts (Tanpa Common)
         run: |
