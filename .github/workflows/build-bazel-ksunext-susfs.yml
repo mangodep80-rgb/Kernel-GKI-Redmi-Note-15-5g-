@@ -1,0 +1,77 @@
+name: Build GKI Kernel (KernelSU-Next + SUSFS)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-kernel:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Install Dependencies & Repo Tool
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git repo python3 rsync bc bison flex libssl-dev patch
+
+      - name: Sync Kleaf Build Tools & Prebuilts
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@https://github.com"
+          mkdir kernel-workspace && cd kernel-workspace
+          repo init -u https://android.googlesource.com/kernel/manifest -b common-android15-6.6 --depth=1
+          sed -i '/path="common"/d' .repo/manifests/default.xml
+          repo sync -c -j$(nproc) --no-tags
+
+      - name: Checkout Source Kernel Anda ke Folder common
+        uses: actions/checkout@v4
+        with:
+          ref: redmi-note15-6.6.118
+          path: kernel-workspace/common
+
+      - name: Integrate KernelSU-Next & Apply SUSFS Patch
+        working-directory: kernel-workspace/common
+        run: |
+          # 1. Tarik KernelSU-Next (branch dev-susfs yang kompatibel dengan SUSFS)
+          curl -LSs "https://githubusercontent.com" | bash -s dev-susfs
+
+          # 2. Clone patch SUSFS resmi untuk GKI android15-6.6
+          git clone --depth=1 https://gitlab.com -b gki-android15-6.6 ../susfs4ksu
+          cp ../susfs4ksu/kernel_patches/fs/* fs/
+          cp ../susfs4ksu/kernel_patches/include/linux/* include/linux/
+          patch -p1 --fuzz=3 < ../susfs4ksu/kernel_patches/50_add_susfs_in_gki-android15-6.6.patch
+
+          # 3. Aktifkan konfigurasi KernelSU & SUSFS pada gki_defconfig
+          cat << 'EOF' >> arch/arm64/configs/gki_defconfig
+          CONFIG_KSU=y
+          CONFIG_KSU_SUSFS=y
+          CONFIG_KSU_SUSFS_HAS_MAGIC_MOUNT=y
+          CONFIG_KSU_SUSFS_SUS_PATH=y
+          CONFIG_KSU_SUSFS_SUS_MOUNT=y
+          CONFIG_KSU_SUSFS_AUTO_ADD_SUS_KSU_DEFAULT_MOUNT=y
+          CONFIG_KSU_SUSFS_AUTO_ADD_SUS_BIND_MOUNT=y
+          CONFIG_KSU_SUSFS_SUS_KSTAT=y
+          CONFIG_KSU_SUSFS_TRY_UMOUNT=y
+          CONFIG_KSU_SUSFS_AUTO_ADD_TRY_UMOUNT_FOR_BIND_MOUNT=y
+          CONFIG_KSU_SUSFS_SPOOF_UNAME=y
+          CONFIG_KSU_SUSFS_ENABLE_LOG=y
+          CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y
+          CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG=y
+          CONFIG_KSU_SUSFS_OPEN_REDIRECT=y
+          EOF
+
+          # 4. Nonaktifkan pemeriksaan ABI/KMI ketat agar simbol baru SUSFS tidak ditolak Bazel
+          sed -i 's/TRIM_NONLISTED_KMI=1/TRIM_NONLISTED_KMI=0/g' build.config.gki.aarch64 || true
+          sed -i 's/KMI_SYMBOL_LIST_STRICT_MODE=1/KMI_SYMBOL_LIST_STRICT_MODE=0/g' build.config.gki.aarch64 || true
+
+      - name: Build GKI Kernel (aarch64) dengan Bazel
+        working-directory: kernel-workspace
+        run: |
+          tools/bazel run --config=fast --lto=thin //common:kernel_aarch64_dist -- --destdir=$GITHUB_WORKSPACE/out_dist
+
+      - name: Upload Hasil Build
+        uses: actions/upload-artifact@v4
+        with:
+          name: GKI-6.6.118-KSU-SUSFS-Artifacts
+          path: |
+            out_dist/Image
+            out_dist/Image.gz
+            out_dist/Image.lz4
