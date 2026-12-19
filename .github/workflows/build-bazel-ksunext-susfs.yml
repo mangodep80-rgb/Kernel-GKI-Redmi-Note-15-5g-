@@ -31,7 +31,9 @@ jobs:
         working-directory: kernel-workspace/common
         run: |
           # 1. Tarik KernelSU-Next (branch dev-susfs yang kompatibel dengan SUSFS)
-          curl -LSs "https://raw githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s dev-susfs
+          #curl -LSs "https://raw githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s dev-susfs
+          git clone --depth=1 https://github.com/pershoot/KernelSU-Next.git -b dev-susfs KernelSU-Next
+          bash KernelSU-Next/kernel/setup.sh
 
           # 2. Clone patch SUSFS resmi untuk GKI android15-6.6
           git clone --depth=1 https://gitlab.com/simonpunk/susfs4ksu -b gki-android15-6.6 ../susfs4ksu
