@@ -76,6 +76,7 @@ jobs:
           make ARCH=arm64 LLVM=1 savedefconfig
           cp defconfig arch/arm64/configs/gki_defconfig
           rm -f defconfig .config
+          make ARCH=arm64 LLVM=1 mrproper
           cd ..
           #tools/bazel run //common:kernel_aarch64_config -- --update_defconfig
           tools/bazel run --config=fast --lto=thin //common:kernel_aarch64_dist -- --destdir=$GITHUB_WORKSPACE/out_dist
