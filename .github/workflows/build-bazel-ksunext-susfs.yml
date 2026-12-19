@@ -65,6 +65,7 @@ jobs:
       - name: Build GKI Kernel (aarch64) dengan Bazel
         working-directory: kernel-workspace
         run: |
+          tools/bazel run //common:kernel_aarch64_defconfig
           tools/bazel run --config=fast --lto=thin //common:kernel_aarch64_dist -- --destdir=$GITHUB_WORKSPACE/out_dist
 
       - name: Upload Hasil Build
