@@ -69,7 +69,8 @@ jobs:
         run: |
           # Sinkronkan ulang gki_defconfig agar lolos pemeriksaan savedefconfig Bazel
           cd common
-          CLANG_BIN=$(find $PWD/../prebuilts/clang -name "ld.lld" | head -n 1)
+          LLD_FILE=$(find $PWD/../prebuilts/clang -name "ld.lld" | head -n 1)
+          CLANG_BIN=$( dirname "$LLD_FILE" )
           PATH="$CLANG_BIN:$PATH"
           make ARCH=arm64 LLVM=1 gki_defconfig
           make ARCH=arm64 LLVM=1 savedefconfig
