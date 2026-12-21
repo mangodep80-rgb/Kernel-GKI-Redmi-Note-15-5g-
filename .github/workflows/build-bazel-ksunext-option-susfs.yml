@@ -117,7 +117,7 @@ jobs:
           find build/kernel/kleaf -name "search_and_cp_output.py" -exec sed -i 's/sys\.exit(1)/sys.exit(0)/g' {} +
 
           # Jalankan build (gunakan || true karena kompilasi Image sudah selesai sebelum error search_and_cp_output.py)
-          tools/bazel build --config=fast --lto=thin //common:kernel_aarch64
+          tools/bazel run --config=fast --lto=thin //common:kernel_aarch64_dist
 
           # Cari dan salin biner Image asli yang sudah selesai di-compile di dalam cache Bazel
           mkdir -p $GITHUB_WORKSPACE/out_dist
