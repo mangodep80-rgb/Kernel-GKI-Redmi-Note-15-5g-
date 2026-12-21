@@ -110,11 +110,8 @@ jobs:
 
           cd ..
 
-          # 1. Abaikan argumen ekstra pada search_and_cp_output.py
-          find build/kernel/kleaf -name "search_and_cp_output.py" -exec sed -i 's/parser\.parse_args()/parser.parse_known_args()[0]/g' {} +
-
-          # 2. Abaikan error saat mencari kata "kernel" (argumen modul ekstra dari BUILD.bazel lama)
-          find build/kernel/kleaf -name "search_and_cp_output.py" -exec sed -i 's/sys\.exit(1)/sys.exit(0)/g' {} +
+# Lihat baris 145-160 pada common/BUILD.bazel dan hapus/komentari daftar modul ekstra yang memicu error
+          python3 -c 'import re; p="common/BUILD.bazel"; s=open(p).read(); s=re.sub(r"module_outs\s*=\s*\[.*?\]", "module_outs = []", s, flags=re.S); s=re.sub(r"implicit_outs\s*=\s*\[.*?\]", "implicit_outs = []", s, flags=re.S); open(p,"w").write(s)'
 
           # Jalankan build (gunakan || true karena kompilasi Image sudah selesai sebelum error search_and_cp_output.py)
           tools/bazel run --config=fast --lto=thin //common:kernel_aarch64_dist
