@@ -1,4 +1,4 @@
-name: Build GKI Kernel (KernelSU-Next + SUSFS)
+name: Build GKI Kernel (KernelSU-Next + optional SUSFS)
 
 on:
   workflow_dispatch:
