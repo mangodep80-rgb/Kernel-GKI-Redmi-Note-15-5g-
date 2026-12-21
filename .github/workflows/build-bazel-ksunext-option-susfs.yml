@@ -88,7 +88,7 @@ jobs:
           BUILDTOOLS_BIN="$PWD/../prebuilts/build-tools/linux-x86/bin"
           export PATH="$CLANG_BIN:$BUILDTOOLS_BIN:$PATH"
 
-          printf '#!/bin/sh\necho "-android15-8%s-4k"\n' "${{ inputs.custom_localversion }}" > scripts/setlocalversion
+          printf '#!/bin/sh\necho "6.6.118-android15-8%s-4k"\n' "${{ inputs.custom_localversion }}" > scripts/setlocalversion
           chmod +x scripts/setlocalversion
 
 
