@@ -109,7 +109,7 @@ jobs:
           chmod +x scripts/setlocalversion
 
           cd ..
-          tools/bazel run --config=fast --lto=thin //common:kernel_aarch64_dist -- --destdir=$GITHUB_WORKSPACE/out_dist
+          tools/bazel build --config=fast --lto=thin //common:kernel_aarch64_dist -- --destdir=$GITHUB_WORKSPACE/out_dist
 
       - name: Upload Hasil Build
         uses: actions/upload-artifact@v4
