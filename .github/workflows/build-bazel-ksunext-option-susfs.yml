@@ -110,7 +110,11 @@ jobs:
 
           cd ..
           tools/bazel build --config=fast --lto=thin //common:kernel_aarch64 -- --destdir=$GITHUB_WORKSPACE/out_dist
-
+          # Salin manual biner Image hasil build ke folder out_dist
+          mkdir -p $GITHUB_WORKSPACE/out_dist
+          cp -L bazel-bin/common/kernel_aarch64/Image $GITHUB_WORKSPACE/out_dist/
+          cp -L bazel-bin/common/kernel_aarch64/Image.gz $GITHUB_WORKSPACE/out_dist/ || true
+          cp -L bazel-bin/common/kernel_aarch64/Image.lz4 $GITHUB_WORKSPACE/out_dist/ || true
       - name: Upload Hasil Build
         uses: actions/upload-artifact@v4
         with:
