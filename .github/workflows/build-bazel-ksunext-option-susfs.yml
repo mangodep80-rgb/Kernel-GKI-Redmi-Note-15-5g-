@@ -101,7 +101,7 @@ jobs:
 
           # Kleaf module-install passes an environment-dependent depmod argument.
           # Skip generation of depmod metadata because it is not needed for Image/boot artifacts.
-          sed -i 's|^      cmd_depmod = .*|      cmd_depmod = @true|' scripts/Makefile.modinst
+          sed -i 's|^      cmd_depmod = .*|      cmd_depmod = true|' scripts/Makefile.modinst
 
           # Paksa string versi kernel SETELAH mrproper agar tidak terhapus
           printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$CUSTOM_LOCALVERSION"' > scripts/setlocalversion
