@@ -25,6 +25,7 @@ jobs:
 
       - name: Sync Kleaf Build Tools & Prebuilts
         run: |
+          set -euxo pipefail
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@https://github.com"
           mkdir kernel-workspace && cd kernel-workspace
@@ -41,12 +42,15 @@ jobs:
       - name: Integrate KernelSU-Next & Apply SUSFS Patch
         working-directory: kernel-workspace/common
         run: |
+          set -euxo pipefail
+
           # 1. Tarik KernelSU-Next (branch dev-susfs kompatibel dengan KSU-Next maupun SUSFS)
           git clone --depth=1 https://github.com/pershoot/KernelSU-Next.git -b dev-susfs KernelSU-Next
           bash KernelSU-Next/kernel/setup.sh
 
           # Aktifkan konfigurasi dasar KernelSU-Next
-          echo "CONFIG_KSU=y" >> arch/arm64/configs/gki_defconfig
+          grep -qx 'CONFIG_KSU=y' arch/arm64/configs/gki_defconfig ||
+            echo "CONFIG_KSU=y" >> arch/arm64/configs/gki_defconfig
 
           # 2. Terapkan patch & config SUSFS hanya jika input enable_susfs == true
           if [ "${{ inputs.enable_susfs }}" == "true" ]; then
@@ -56,33 +60,36 @@ jobs:
             cp ../susfs4ksu/kernel_patches/include/linux/* include/linux/
             patch -p1 --fuzz=3 < ../susfs4ksu/kernel_patches/50_add_susfs_in_gki-android15-6.6.patch
 
-cat << 'EOF' >> arch/arm64/configs/gki_defconfig
-CONFIG_KSU_SUSFS=y
-CONFIG_KSU_SUSFS_HAS_MAGIC_MOUNT=y
-CONFIG_KSU_SUSFS_SUS_PATH=y
-CONFIG_KSU_SUSFS_SUS_MOUNT=y
-CONFIG_KSU_SUSFS_AUTO_ADD_SUS_KSU_DEFAULT_MOUNT=y
-CONFIG_KSU_SUSFS_AUTO_ADD_SUS_BIND_MOUNT=y
-CONFIG_KSU_SUSFS_SUS_KSTAT=y
-CONFIG_KSU_SUSFS_TRY_UMOUNT=y
-CONFIG_KSU_SUSFS_AUTO_ADD_TRY_UMOUNT_FOR_BIND_MOUNT=y
-CONFIG_KSU_SUSFS_SPOOF_UNAME=y
-CONFIG_KSU_SUSFS_ENABLE_LOG=y
-CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y
-CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG=y
-CONFIG_KSU_SUSFS_OPEN_REDIRECT=y
-EOF
+            cat << 'EOF' >> arch/arm64/configs/gki_defconfig
+            CONFIG_KSU_SUSFS=y
+            CONFIG_KSU_SUSFS_HAS_MAGIC_MOUNT=y
+            CONFIG_KSU_SUSFS_SUS_PATH=y
+            CONFIG_KSU_SUSFS_SUS_MOUNT=y
+            CONFIG_KSU_SUSFS_AUTO_ADD_SUS_KSU_DEFAULT_MOUNT=y
+            CONFIG_KSU_SUSFS_AUTO_ADD_SUS_BIND_MOUNT=y
+            CONFIG_KSU_SUSFS_SUS_KSTAT=y
+            CONFIG_KSU_SUSFS_TRY_UMOUNT=y
+            CONFIG_KSU_SUSFS_AUTO_ADD_TRY_UMOUNT_FOR_BIND_MOUNT=y
+            CONFIG_KSU_SUSFS_SPOOF_UNAME=y
+            CONFIG_KSU_SUSFS_ENABLE_LOG=y
+            CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y
+            CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG=y
+            CONFIG_KSU_SUSFS_OPEN_REDIRECT=y
+            EOF
           else
             echo "Build mode: KernelSU-Next saja (tanpa SUSFS) untuk menjaga KMI 100% utuh."
           fi
 
       - name: Build GKI Kernel (aarch64) dengan Bazel
         working-directory: kernel-workspace
+        env:
+          CUSTOM_LOCALVERSION: ${{ inputs.custom_localversion }}
         run: |
+          set -euxo pipefail
           cd common
-          LLD_FILE=$(find $PWD/../prebuilts/clang -name "ld.lld" | head -n 1)
-          CLANG_BIN=$( dirname "$LLD_FILE" )
-          PATH="$CLANG_BIN:$PATH"
+          LLD_FILE=$(find "$PWD/../prebuilts/clang" -name "ld.lld" -print -quit)
+          test -n "$LLD_FILE"
+          export PATH="$(dirname "$LLD_FILE"):$PATH"
 
           # Sinkronkan ulang gki_defconfig agar lolos pemeriksaan savedefconfig Bazel
           make ARCH=arm64 LLVM=1 gki_defconfig
@@ -92,9 +99,9 @@ EOF
           make ARCH=arm64 LLVM=1 mrproper
 
           # Paksa string versi kernel SETELAH mrproper agar tidak terhapus
-          cat << EOF > scripts/setlocalversion
+          cat << 'EOF' > scripts/setlocalversion
           #!/bin/sh
-          echo "${{ inputs.custom_localversion }}"
+          printf '%s\n' "$CUSTOM_LOCALVERSION"
           EOF
           chmod +x scripts/setlocalversion
 
