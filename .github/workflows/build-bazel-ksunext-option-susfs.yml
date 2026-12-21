@@ -45,15 +45,15 @@ jobs:
           set -euxo pipefail
 
           # 1. Tarik KernelSU-Next (branch dev-susfs kompatibel dengan KSU-Next maupun SUSFS)
-          git clone --depth=1 https://github.com/pershoot/KernelSU-Next.git -b dev-susfs KernelSU-Next
-          bash KernelSU-Next/kernel/setup.sh
+          if [ "${{ inputs.enable_susfs }}" == "true" ]; then
+            git clone --depth=1 https://github.com/pershoot/KernelSU-Next.git -b dev-susfs KernelSU-Next
+            bash KernelSU-Next/kernel/setup.sh
 
-          # Aktifkan konfigurasi dasar KernelSU-Next
-          grep -qx 'CONFIG_KSU=y' arch/arm64/configs/gki_defconfig ||
+            # Aktifkan konfigurasi dasar KernelSU-Next
+            grep -qx 'CONFIG_KSU=y' arch/arm64/configs/gki_defconfig ||
             echo "CONFIG_KSU=y" >> arch/arm64/configs/gki_defconfig
 
-          # 2. Terapkan patch & config SUSFS hanya jika input enable_susfs == true
-          if [ "${{ inputs.enable_susfs }}" == "true" ]; then
+            # 2. Terapkan patch & config SUSFS hanya jika input enable_susfs == true
             echo "Menerapkan patch SUSFS..."
             git clone --depth=1 https://gitlab.com/simonpunk/susfs4ksu -b gki-android15-6.6 ../susfs4ksu
             cp ../susfs4ksu/kernel_patches/fs/* fs/
