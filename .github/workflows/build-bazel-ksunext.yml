@@ -140,7 +140,7 @@ jobs:
           test -x scripts/setlocalversion
 
           cd ..
-          tools/bazel run --config=fast --lto=thin \
+          tools/bazel run --config=fast --lto=none \
             --action_env="KBUILD_BUILD_TIMESTAMP=$KBUILD_BUILD_TIMESTAMP" \
             //common:kernel_aarch64_dist -- \
             --destdir="$GITHUB_WORKSPACE/out_dist"
