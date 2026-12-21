@@ -3,6 +3,11 @@ name: Build GKI 6.6.118 with KernelSU-Next (Kleaf)
 on:
   workflow_dispatch:
     inputs:
+      android_release_suffix:
+        description: 'Android GKI release suffix from stock uname -r'
+        required: true
+        default: '-android15-8'
+        type: string
       localversion_suffix:
         description: 'Kernel version suffix used by the device stock build'
         required: true
@@ -61,6 +66,7 @@ jobs:
       - name: Build with Bazel Kleaf
         working-directory: kernel-workspace
         env:
+          ANDROID_RELEASE_SUFFIX: ${{ inputs.android_release_suffix }}
           LOCALVERSION_SUFFIX: ${{ inputs.localversion_suffix }}
           KSU_REF: 637c18ba359ea6e63bb7d32e1876853513dc447c
         run: |
@@ -69,6 +75,10 @@ jobs:
 
           if [[ ! "$LOCALVERSION_SUFFIX" =~ ^-[A-Za-z0-9._-]+$ ]]; then
             echo "Invalid localversion suffix: use a leading dash and only letters, numbers, '.', '_' or '-'."
+            exit 1
+          fi
+          if [[ ! "$ANDROID_RELEASE_SUFFIX" =~ ^-[A-Za-z0-9._-]+$ ]]; then
+            echo "Invalid Android release suffix: $ANDROID_RELEASE_SUFFIX"
             exit 1
           fi
 
@@ -93,14 +103,14 @@ jobs:
             exit 1
           fi
           printf '%s\n' '#!/bin/sh' \
-            "printf '%s\\n' \"\${KERNELVERSION}${LOCALVERSION_SUFFIX}${CONFIG_LOCALVERSION}\"" \
+            "printf '%s\\n' \"\${KERNELVERSION}${ANDROID_RELEASE_SUFFIX}${LOCALVERSION_SUFFIX}${CONFIG_LOCALVERSION}\"" \
             > scripts/setlocalversion
           chmod +x scripts/setlocalversion
 
           make ARCH=arm64 LLVM=1 gki_defconfig
           KERNEL_VERSION=$(make ARCH=arm64 LLVM=1 kernelversion)
           KERNEL_RELEASE=$(make ARCH=arm64 LLVM=1 kernelrelease)
-          EXPECTED_KERNEL_RELEASE="${KERNEL_VERSION}${LOCALVERSION_SUFFIX}${CONFIG_LOCALVERSION}"
+          EXPECTED_KERNEL_RELEASE="${KERNEL_VERSION}${ANDROID_RELEASE_SUFFIX}${LOCALVERSION_SUFFIX}${CONFIG_LOCALVERSION}"
           if [[ "$KERNEL_VERSION" != 6.6.118 ||
                 "$KERNEL_RELEASE" != "$EXPECTED_KERNEL_RELEASE" ]]; then
             echo "Unexpected kernel release: $KERNEL_RELEASE"
