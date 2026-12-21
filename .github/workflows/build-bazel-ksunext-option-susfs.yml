@@ -109,7 +109,7 @@ jobs:
           chmod +x scripts/setlocalversion
 
           cd ..
-          tools/bazel build --config=fast --lto=thin //common:kernel_aarch64 -- --destdir=$GITHUB_WORKSPACE/out_dist
+          tools/bazel build --config=fast --lto=thin //common:kernel_aarch64
           # Salin manual biner Image hasil build ke folder out_dist
           mkdir -p $GITHUB_WORKSPACE/out_dist
           cp -L bazel-bin/common/kernel_aarch64/Image $GITHUB_WORKSPACE/out_dist/
