@@ -81,53 +81,26 @@ jobs:
             git clone --depth=1 https://github.com/KernelSU-Next/KernelSU-Next -b dev KernelSU-Next
           fi
 
-      - name: Build GKI Kernel (aarch64) dengan Bazel
-        working-directory: kernel-workspace
-        env:
-          CUSTOM_LOCALVERSION: ${{ inputs.custom_localversion }}
-          KERNELRELEASE: "6.6.118"
+      - name: Build GKI Kernel (aarch64) dengan Clang & Make
+        working-directory: kernel-workspace/common
         run: |
-          set -euxo pipefail
-          cd common
-          LLD_FILE=$(find "$PWD/../prebuilts/clang" -name "ld.lld" -print -quit)
-          test -n "$LLD_FILE"
-          export PATH="$(dirname "$LLD_FILE"):$PATH"
+          CLANG_BIN=$(dirname $(find $PWD/../prebuilts/clang -name "ld.lld" | head -n 1))
+          BUILDTOOLS_BIN="$PWD/../prebuilts/build-tools/linux-x86/bin"
+          export PATH="$CLANG_BIN:$BUILDTOOLS_BIN:$PATH"
 
-          # Sinkronkan ulang gki_defconfig agar lolos pemeriksaan savedefconfig Bazel
-          make ARCH=arm64 LLVM=1 gki_defconfig
-          make ARCH=arm64 LLVM=1 savedefconfig
-          cp defconfig arch/arm64/configs/gki_defconfig
-          rm -f defconfig .config
-          make ARCH=arm64 LLVM=1 mrproper
-
-          # Kleaf module-install passes an environment-dependent depmod argument.
-          # Skip generation of depmod metadata because it is not needed for Image/boot artifacts.
-          sed -i 's|^      cmd_depmod = .*|      cmd_depmod = true|' scripts/Makefile.modinst
-
-          # Paksa string versi kernel SETELAH mrproper agar tidak terhapus
-          printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$CUSTOM_LOCALVERSION"' > scripts/setlocalversion
+          printf '#!/bin/sh\necho "%s"\n' "${{ inputs.custom_localversion }}" > scripts/setlocalversion
           chmod +x scripts/setlocalversion
 
-          cd ..
+          make -j$(nproc) ARCH=arm64 LLVM=1 LLVM_IAS=1 gki_defconfig
+          ./scripts/config --file .config -e LTO_CLANG_THIN -d LTO_NONE
+          make -j$(nproc) ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
 
-          # Lihat baris 145-160 pada common/BUILD.bazel dan hapus/komentari daftar modul ekstra yang memicu error
-          python3 -c 'import re; p="common/BUILD.bazel"; s=open(p).read(); s=re.sub(r"module_outs\s*=\s*\[.*?\]", "module_outs = []", s, flags=re.S); s=re.sub(r"implicit_outs\s*=\s*\[.*?\]", "implicit_outs = []", s, flags=re.S); open(p,"w").write(s)'
+          make -j$(nproc) ARCH=arm64 LLVM=1 LLVM_IAS=1 Image Image.gz Image.lz4
 
-          # Jalankan build (gunakan || true karena kompilasi Image sudah selesai sebelum error search_and_cp_output.py)
-          tools/bazel run --config=fast --lto=thin //common:kernel_aarch64_dist
-
-          # Cari dan salin biner Image asli yang sudah selesai di-compile di dalam cache Bazel
           mkdir -p $GITHUB_WORKSPACE/out_dist
-          BUILT_IMAGE=$(find ~/.cache/bazel -type f -name "Image" -path "*/arch/arm64/boot/Image" | head -n 1)
-          if [ -n "$BUILT_IMAGE" ]; then
-            echo "Berhasil menemukan Image di: $BUILT_IMAGE"
-            cp "$BUILT_IMAGE" $GITHUB_WORKSPACE/out_dist/Image
-            cp "$(dirname "$BUILT_IMAGE")/Image.gz" $GITHUB_WORKSPACE/out_dist/ || true
-            cp "$(dirname "$BUILT_IMAGE")/Image.lz4" $GITHUB_WORKSPACE/out_dist/ || true
-          else
-            echo "File Image tidak ditemukan!"
-            exit 1
-          fi
+          cp arch/arm64/boot/Image $GITHUB_WORKSPACE/out_dist/Image
+          cp arch/arm64/boot/Image.gz $GITHUB_WORKSPACE/out_dist/Image.gz || true
+          cp arch/arm64/boot/Image.lz4 $GITHUB_WORKSPACE/out_dist/Image.lz4 || true
 
       - name: Upload Hasil Build
         uses: actions/upload-artifact@v4
