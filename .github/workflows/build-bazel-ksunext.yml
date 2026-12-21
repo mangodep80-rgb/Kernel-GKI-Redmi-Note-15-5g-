@@ -3,6 +3,11 @@ name: Build GKI 6.6.118 with KernelSU-Next (Kleaf)
 on:
   workflow_dispatch:
     inputs:
+      enable_ksu:
+        description: 'Include KernelSU-Next (disable for stock-GKI boot comparison)'
+        required: true
+        default: true
+        type: boolean
       android_release_suffix:
         description: 'Android GKI release suffix from stock uname -r'
         required: true
@@ -43,6 +48,7 @@ jobs:
           path: kernel-workspace/common
 
       - name: Integrate pinned KernelSU-Next without SUSFS
+        if: ${{ inputs.enable_ksu }}
         working-directory: kernel-workspace/common
         env:
           KSU_REF: 637c18ba359ea6e63bb7d32e1876853513dc447c
@@ -67,6 +73,7 @@ jobs:
         working-directory: kernel-workspace
         env:
           ANDROID_RELEASE_SUFFIX: ${{ inputs.android_release_suffix }}
+          ENABLE_KSU: ${{ inputs.enable_ksu }}
           LOCALVERSION_SUFFIX: ${{ inputs.localversion_suffix }}
           KSU_REF: 637c18ba359ea6e63bb7d32e1876853513dc447c
         run: |
@@ -87,9 +94,13 @@ jobs:
           export PATH="$(dirname "$LLD_FILE"):$PATH"
 
           make ARCH=arm64 LLVM=1 gki_defconfig
-          ./scripts/config --file .config -e KSU
+          if [[ "$ENABLE_KSU" == "true" ]]; then
+            ./scripts/config --file .config -e KSU
+          fi
           make ARCH=arm64 LLVM=1 olddefconfig
-          grep -qx 'CONFIG_KSU=y' .config
+          if [[ "$ENABLE_KSU" == "true" ]]; then
+            grep -qx 'CONFIG_KSU=y' .config
+          fi
           make ARCH=arm64 LLVM=1 savedefconfig
           cp defconfig arch/arm64/configs/gki_defconfig
           rm -f defconfig .config
@@ -143,16 +154,24 @@ jobs:
             > "$GITHUB_WORKSPACE/out_dist/kernel-build-timestamp.txt"
           printf '%s\n' "$KERNEL_RELEASE" \
             > "$GITHUB_WORKSPACE/out_dist/kernel-release.txt"
-          printf '%s\n' "$KSU_REF" \
+          printf '%s\n' "$ENABLE_KSU" \
+            > "$GITHUB_WORKSPACE/out_dist/kernelsu-enabled.txt"
+          if [[ "$ENABLE_KSU" == "true" ]]; then
+            printf '%s\n' "$KSU_REF" \
             > "$GITHUB_WORKSPACE/out_dist/kernelsu-next-commit.txt"
+          else
+            printf '%s\n' 'disabled' \
+              > "$GITHUB_WORKSPACE/out_dist/kernelsu-next-commit.txt"
+          fi
 
       - name: Upload kernel image and build metadata
         uses: actions/upload-artifact@v4
         with:
-          name: GKI-6.6.118-KSU-Kleaf
+          name: GKI-6.6.118-${{ inputs.enable_ksu && 'KSU' || 'stock-GKI' }}-Kleaf
           path: |
             out_dist/Image
             out_dist/kernel-build-timestamp.txt
             out_dist/kernel-release.txt
+            out_dist/kernelsu-enabled.txt
             out_dist/kernelsu-next-commit.txt
           if-no-files-found: error
