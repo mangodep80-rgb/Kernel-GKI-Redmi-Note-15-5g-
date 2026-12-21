@@ -110,7 +110,7 @@ jobs:
 
           cd ..
 
-# Lihat baris 145-160 pada common/BUILD.bazel dan hapus/komentari daftar modul ekstra yang memicu error
+          # Lihat baris 145-160 pada common/BUILD.bazel dan hapus/komentari daftar modul ekstra yang memicu error
           python3 -c 'import re; p="common/BUILD.bazel"; s=open(p).read(); s=re.sub(r"module_outs\s*=\s*\[.*?\]", "module_outs = []", s, flags=re.S); s=re.sub(r"implicit_outs\s*=\s*\[.*?\]", "implicit_outs = []", s, flags=re.S); open(p,"w").write(s)'
 
           # Jalankan build (gunakan || true karena kompilasi Image sudah selesai sebelum error search_and_cp_output.py)
