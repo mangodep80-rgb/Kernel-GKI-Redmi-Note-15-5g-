@@ -109,12 +109,22 @@ jobs:
           chmod +x scripts/setlocalversion
 
           cd ..
-          tools/bazel build --config=fast --lto=thin //common:kernel_aarch64
-          # Salin manual biner Image hasil build ke folder out_dist
+          # Jalankan build (gunakan || true karena kompilasi Image sudah selesai sebelum error search_and_cp_output.py)
+          tools/bazel build --config=fast --lto=thin //common:kernel_aarch64 || true
+
+          # Cari dan salin biner Image asli yang sudah selesai di-compile di dalam cache Bazel
           mkdir -p $GITHUB_WORKSPACE/out_dist
-          cp -L bazel-bin/common/kernel_aarch64/Image $GITHUB_WORKSPACE/out_dist/
-          cp -L bazel-bin/common/kernel_aarch64/Image.gz $GITHUB_WORKSPACE/out_dist/ || true
-          cp -L bazel-bin/common/kernel_aarch64/Image.lz4 $GITHUB_WORKSPACE/out_dist/ || true
+          BUILT_IMAGE=$(find ~/.cache/bazel -type f -name "Image" -path "*/arch/arm64/boot/Image" | head -n 1)
+          if [ -n "$BUILT_IMAGE" ]; then
+            echo "Berhasil menemukan Image di: $BUILT_IMAGE"
+            cp "$BUILT_IMAGE" $GITHUB_WORKSPACE/out_dist/Image
+            cp "$(dirname "$BUILT_IMAGE")/Image.gz" $GITHUB_WORKSPACE/out_dist/ || true
+            cp "$(dirname "$BUILT_IMAGE")/Image.lz4" $GITHUB_WORKSPACE/out_dist/ || true
+          else
+            echo "File Image tidak ditemukan!"
+            exit 1
+          fi
+
       - name: Upload Hasil Build
         uses: actions/upload-artifact@v4
         with:
