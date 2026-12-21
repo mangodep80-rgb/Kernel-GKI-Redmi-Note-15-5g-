@@ -79,14 +79,24 @@ jobs:
           rm -f defconfig .config
           make ARCH=arm64 LLVM=1 mrproper
 
+          CONFIG_LOCALVERSION=$(sed -n \
+            's/^CONFIG_LOCALVERSION="\([^"]*\)"$/\1/p' \
+            arch/arm64/configs/gki_defconfig)
+          if [[ ! "$CONFIG_LOCALVERSION" =~ ^[-A-Za-z0-9._]*$ ]]; then
+            echo "Invalid CONFIG_LOCALVERSION: $CONFIG_LOCALVERSION"
+            exit 1
+          fi
           printf '%s\n' '#!/bin/sh' \
-            "printf '%s\\n' '$LOCALVERSION_SUFFIX'" > scripts/setlocalversion
+            "printf '%s\\n' \"\${KERNELVERSION}${CONFIG_LOCALVERSION}${LOCALVERSION_SUFFIX}\"" \
+            > scripts/setlocalversion
           chmod +x scripts/setlocalversion
 
           make ARCH=arm64 LLVM=1 gki_defconfig
+          KERNEL_VERSION=$(make ARCH=arm64 LLVM=1 kernelversion)
           KERNEL_RELEASE=$(make ARCH=arm64 LLVM=1 kernelrelease)
-          if [[ "$KERNEL_RELEASE" != 6.6.118-* ||
-                "$KERNEL_RELEASE" != *"$LOCALVERSION_SUFFIX"* ]]; then
+          EXPECTED_KERNEL_RELEASE="${KERNEL_VERSION}${CONFIG_LOCALVERSION}${LOCALVERSION_SUFFIX}"
+          if [[ "$KERNEL_VERSION" != 6.6.118 ||
+                "$KERNEL_RELEASE" != "$EXPECTED_KERNEL_RELEASE" ]]; then
             echo "Unexpected kernel release: $KERNEL_RELEASE"
             exit 1
           fi
