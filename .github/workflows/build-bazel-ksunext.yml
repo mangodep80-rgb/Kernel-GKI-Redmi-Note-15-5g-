@@ -108,6 +108,13 @@ jobs:
           fi
           printf 'Kernel release: %s\n' "$KERNEL_RELEASE"
           printf 'Kernel build timestamp: %s\n' "$KBUILD_BUILD_TIMESTAMP"
+
+          grep -q '^build-timestamp = ' init/Makefile
+          sed -i \
+            "s|^build-timestamp = .*|build-timestamp = $KBUILD_BUILD_TIMESTAMP|" \
+            init/Makefile
+          grep -Fx "build-timestamp = $KBUILD_BUILD_TIMESTAMP" init/Makefile
+
           make ARCH=arm64 LLVM=1 mrproper
           test -x scripts/setlocalversion
 
@@ -118,6 +125,10 @@ jobs:
             --destdir="$GITHUB_WORKSPACE/out_dist"
 
           test -s "$GITHUB_WORKSPACE/out_dist/Image"
+          if ! grep -aFq -- "$KBUILD_BUILD_TIMESTAMP" "$GITHUB_WORKSPACE/out_dist/Image"; then
+            echo "Kernel image does not contain expected build timestamp: $KBUILD_BUILD_TIMESTAMP"
+            exit 1
+          fi
           printf '%s\n' "$KBUILD_BUILD_TIMESTAMP" \
             > "$GITHUB_WORKSPACE/out_dist/kernel-build-timestamp.txt"
           printf '%s\n' "$KERNEL_RELEASE" \
