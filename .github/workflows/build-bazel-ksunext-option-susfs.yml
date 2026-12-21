@@ -109,8 +109,10 @@ jobs:
           chmod +x scripts/setlocalversion
 
           cd ..
+          # Perbaiki bug argumen search_and_cp_output.py (1 baris, 100% aman dari masalah indentasi YAML & Python)
+          sed -i 's/parser\.parse_args()/parser.parse_known_args()[0]/g' build/kernel/kleaf/search_and_cp_output.py || true
           # Jalankan build (gunakan || true karena kompilasi Image sudah selesai sebelum error search_and_cp_output.py)
-          tools/bazel build --config=fast --lto=thin //common:kernel_aarch64 || true
+          tools/bazel build --config=fast --lto=thin //common:kernel_aarch64
 
           # Cari dan salin biner Image asli yang sudah selesai di-compile di dalam cache Bazel
           mkdir -p $GITHUB_WORKSPACE/out_dist
