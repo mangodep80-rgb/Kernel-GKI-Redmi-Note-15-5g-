@@ -88,8 +88,9 @@ jobs:
           BUILDTOOLS_BIN="$PWD/../prebuilts/build-tools/linux-x86/bin"
           export PATH="$CLANG_BIN:$BUILDTOOLS_BIN:$PATH"
 
-          printf '#!/bin/sh\necho "%s"\n' "${{ inputs.custom_localversion }}" > scripts/setlocalversion
+          printf '#!/bin/sh\necho "-android15-8%s-4k"\n' "${{ inputs.custom_localversion }}" > scripts/setlocalversion
           chmod +x scripts/setlocalversion
+
 
           make -j$(nproc) ARCH=arm64 LLVM=1 LLVM_IAS=1 gki_defconfig
           ./scripts/config --file .config -e LTO_CLANG_THIN -d LTO_NONE
