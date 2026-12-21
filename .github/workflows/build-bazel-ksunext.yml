@@ -87,14 +87,14 @@ jobs:
             exit 1
           fi
           printf '%s\n' '#!/bin/sh' \
-            "printf '%s\\n' \"\${KERNELVERSION}${CONFIG_LOCALVERSION}${LOCALVERSION_SUFFIX}\"" \
+            "printf '%s\\n' \"\${KERNELVERSION}${LOCALVERSION_SUFFIX}${CONFIG_LOCALVERSION}\"" \
             > scripts/setlocalversion
           chmod +x scripts/setlocalversion
 
           make ARCH=arm64 LLVM=1 gki_defconfig
           KERNEL_VERSION=$(make ARCH=arm64 LLVM=1 kernelversion)
           KERNEL_RELEASE=$(make ARCH=arm64 LLVM=1 kernelrelease)
-          EXPECTED_KERNEL_RELEASE="${KERNEL_VERSION}${CONFIG_LOCALVERSION}${LOCALVERSION_SUFFIX}"
+          EXPECTED_KERNEL_RELEASE="${KERNEL_VERSION}${LOCALVERSION_SUFFIX}${CONFIG_LOCALVERSION}"
           if [[ "$KERNEL_VERSION" != 6.6.118 ||
                 "$KERNEL_RELEASE" != "$EXPECTED_KERNEL_RELEASE" ]]; then
             echo "Unexpected kernel release: $KERNEL_RELEASE"
