@@ -73,9 +73,9 @@ jobs:
           make ARCH=arm64 LLVM=1 gki_defconfig
           ./scripts/config --file .config -e KSU
           make ARCH=arm64 LLVM=1 olddefconfig
+          grep -qx 'CONFIG_KSU=y' .config
           make ARCH=arm64 LLVM=1 savedefconfig
           cp defconfig arch/arm64/configs/gki_defconfig
-          grep -qx 'CONFIG_KSU=y' arch/arm64/configs/gki_defconfig
           rm -f defconfig .config
           make ARCH=arm64 LLVM=1 mrproper
 
