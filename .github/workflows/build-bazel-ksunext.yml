@@ -52,6 +52,12 @@ jobs:
             arch/arm64/configs/gki_defconfig
           printf '%s\n' 'CONFIG_KSU=y' >> arch/arm64/configs/gki_defconfig
 
+      - name: Set current UTC kernel build timestamp
+        run: |
+          set -euo pipefail
+          echo "KBUILD_BUILD_TIMESTAMP=$(LC_ALL=C date -u '+%a %b %e %H:%M:%S UTC %Y')" \
+            >> "$GITHUB_ENV"
+
       - name: Build with Bazel Kleaf
         working-directory: kernel-workspace
         env:
@@ -101,15 +107,19 @@ jobs:
             exit 1
           fi
           printf 'Kernel release: %s\n' "$KERNEL_RELEASE"
+          printf 'Kernel build timestamp: %s\n' "$KBUILD_BUILD_TIMESTAMP"
           make ARCH=arm64 LLVM=1 mrproper
           test -x scripts/setlocalversion
 
           cd ..
           tools/bazel run --config=fast --lto=thin \
+            --action_env="KBUILD_BUILD_TIMESTAMP=$KBUILD_BUILD_TIMESTAMP" \
             //common:kernel_aarch64_dist -- \
             --destdir="$GITHUB_WORKSPACE/out_dist"
 
           test -s "$GITHUB_WORKSPACE/out_dist/Image"
+          printf '%s\n' "$KBUILD_BUILD_TIMESTAMP" \
+            > "$GITHUB_WORKSPACE/out_dist/kernel-build-timestamp.txt"
           printf '%s\n' "$KERNEL_RELEASE" \
             > "$GITHUB_WORKSPACE/out_dist/kernel-release.txt"
           printf '%s\n' "$KSU_REF" \
@@ -121,6 +131,7 @@ jobs:
           name: GKI-6.6.118-KSU-Kleaf
           path: |
             out_dist/Image
+            out_dist/kernel-build-timestamp.txt
             out_dist/kernel-release.txt
             out_dist/kernelsu-next-commit.txt
           if-no-files-found: error
