@@ -78,6 +78,7 @@ jobs:
               >> arch/arm64/configs/gki_defconfig
           else
             echo "Build mode: KernelSU-Next saja (tanpa SUSFS) untuk menjaga KMI 100% utuh."
+          git clone --depth=1 https://github.com/KernelSU-Next/KernelSU-Next -b dev KernelSU-Next
           fi
 
       - name: Build GKI Kernel (aarch64) dengan Bazel
