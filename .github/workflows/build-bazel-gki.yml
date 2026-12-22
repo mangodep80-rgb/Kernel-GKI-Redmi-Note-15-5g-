@@ -31,17 +31,12 @@ jobs:
       - name: Set Exact Kernel Version String (Match Stock)
         working-directory: kernel-workspace/common
         run: |
-          # Hapus .scmversion agar tidak bentrok
           rm -f .scmversion
-          # Paksa scripts/setlocalversion mengeluarkan string yang persis sama dengan stok
           cat << 'EOF' > scripts/setlocalversion
           #!/bin/sh
           echo "-android15-8-gc4127a25dcf3-ab15863337-4k"
           EOF
           chmod +x scripts/setlocalversion
-          # Pastikan LOCALVERSION di gki_defconfig kosong agar tidak dobel
-          sed -i 's/^CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION=""/' arch/arm64/configs/gki_defconfig
-          sed -i 's/CONFIG_LOCALVERSION_AUTO=y/# CONFIG_LOCALVERSION_AUTO is not set/g' arch/arm64/configs/gki_defconfig
 
       - name: Build GKI Kernel (aarch64) dengan Bazel
         working-directory: kernel-workspace
