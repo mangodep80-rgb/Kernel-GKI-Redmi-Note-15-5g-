@@ -57,8 +57,8 @@ jobs:
               f.write(code + "\n" + bypass)
           '
 
-# 2. Paksa Kconfig agar tidak membuang simbol yang dibutuhkan modul vendor 
-      sed -i 's/default y if !COMPILE_TEST/default n/g' init/Kconfig
+          # 2. Paksa Kconfig agar tidak membuang simbol yang dibutuhkan modul vendor 
+          sed -i 's/default y if !COMPILE_TEST/default n/g' init/Kconfig
 
       - name: Build GKI Kernel (aarch64) dengan Bazel
         working-directory: kernel-workspace
