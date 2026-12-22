@@ -41,9 +41,10 @@ jobs:
       - name: Build GKI Kernel (aarch64) dengan Bazel
         working-directory: kernel-workspace
         run: |
-          tools/bazel build --config=fast --lto=thin //common:kernel_aarch64
+          tools/bazel build --lto=none //common:kernel_aarch64
           mkdir -p $GITHUB_WORKSPACE/out_dist
           cp bazel-bin/common/kernel_aarch64/Image* $GITHUB_WORKSPACE/out_dist/
+
 
       - name: Verify Kernel Version String
         run: |
