@@ -38,6 +38,26 @@ jobs:
           EOF
           chmod +x scripts/setlocalversion
 
+      - name: Bypass Module CRC Check (For Stock Vendor Modules)
+        working-directory: kernel-workspace/common
+        run: |
+          python3 -c '
+          with open("kernel/module/version.c", "r") as f:
+              code = f.read()
+
+          # Paksa check_version dan check_modstruct_version langsung return 1 (lolos)
+          code = code.replace("int check_version(", "int orig_check_version(")
+          code = code.replace("int check_modstruct_version(", "int orig_check_modstruct_version(")
+
+          bypass = """
+          int check_version(const struct load_info *info, const char *symname, struct module *mod, const s32 *crc) { return 1; }
+          int check_modstruct_version(const struct load_info *info, struct module *mod) { return 1; }
+          """
+          with open("kernel/module/version.c", "w") as f:
+              f.write(code + "\n" + bypass)
+          '
+
+
       - name: Build GKI Kernel (aarch64) dengan Bazel
         working-directory: kernel-workspace
         run: |
