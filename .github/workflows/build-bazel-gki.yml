@@ -34,7 +34,7 @@ jobs:
           rm -f .scmversion
           cat << 'EOF' > scripts/setlocalversion
           #!/bin/sh
-          echo "-android15-8-gc4127a25dcf3-ab15863337-4k"
+          echo "6.6.118-android15-8-gc4127a25dcf3-ab15863337-4k"
           EOF
           chmod +x scripts/setlocalversion
 
