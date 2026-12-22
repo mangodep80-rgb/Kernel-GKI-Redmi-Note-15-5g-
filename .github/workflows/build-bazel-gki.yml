@@ -1,0 +1,57 @@
+name: Build GKI Kernel with Bazel Revision
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-kernel:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Install Dependencies & Repo Tool
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git repo python3 rsync bc bison flex libssl-dev
+
+      - name: Sync Kleaf Build Tools & Prebuilts (Tanpa Common)
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions@https://github.com"
+          mkdir kernel-workspace && cd kernel-workspace
+          repo init -u https://android.googlesource.com/kernel/manifest -b common-android15-6.6 --depth=1
+          # Sync semua tools Bazel/Clang kecuali common (karena common pakai repo Anda)
+          sed -i '/path="common"/d' .repo/manifests/default.xml
+          repo sync -c -j$(nproc) --no-tags
+
+      - name: Checkout Source Kernel Anda ke Folder common
+        uses: actions/checkout@v4
+        with:
+          ref: redmi-note15-6.6.118
+          path: kernel-workspace/common
+
+      - name: Set Exact Kernel Version String (Match Stock)
+        working-directory: kernel-workspace/common
+        run: |
+          # Hapus dirty flag & paksa commit hash agar sesuai dengan stok
+          echo "-gc4127a25dcf3" > .scmversion
+          sed -i 's/CONFIG_LOCALVERSION_AUTO=y/# CONFIG_LOCALVERSION_AUTO is not set/g' arch/arm64/configs/gki_defconfig
+
+      - name: Build GKI Kernel (aarch64) dengan Bazel
+        working-directory: kernel-workspace
+        env:
+          BUILD_NUMBER: "15863337"
+        run: |
+          tools/bazel run --config=fast --lto=thin //common:kernel_aarch64_dist -- --destdir=$GITHUB_WORKSPACE/out_dist
+
+      - name: Verify Kernel Version String
+        run: |
+          strings out_dist/Image | grep "Linux version"
+          strings out_dist/Image | grep -q "6.6.118-android15-8-gc4127a25dcf3-ab15863337-4k"
+
+      - name: Upload Hasil Build (Image & Modules)
+        uses: actions/upload-artifact@v4
+        with:
+          name: GKI-6.6.118-Kernel-Artifacts
+          path: |
+            out_dist/Image
+            out_dist/Image.gz
+            out_dist/Image.lz4
